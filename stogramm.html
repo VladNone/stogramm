@@ -1,0 +1,1996 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>stogramm</title>
+
+    <!-- Анти-мерцание темы -->
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('stogramm.theme');
+                if (saved === 'dark' || saved === 'light') {
+                    document.documentElement.dataset.theme = saved;
+                } else if (
+                    typeof window.matchMedia === 'function' &&
+                    window.matchMedia('(prefers-color-scheme: dark)').matches
+                ) {
+                    document.documentElement.dataset.theme = 'dark';
+                }
+            } catch (e) { }
+        })();
+    </script>
+
+    <!-- Supabase JS SDK v2 -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+         /* ============================================================
+        THEME VARIABLES
+        ============================================================ */
+         :root {
+             --bg-primary: #ffffff;
+             --bg-secondary: #f4f4f5;
+             --bg-tertiary: #e4e4e7;
+             --bg-hover: #f4f4f5;
+             --text-primary: #18181b;
+             --text-secondary: #52525b;
+             --text-muted: #a1a1aa;
+             --border: #e4e4e7;
+             --accent: #3b82f6;
+             --accent-hover: #2563eb;
+             --accent-text: #ffffff;
+             --danger: #dc2626;
+             --message-out: #dbeafe;
+             --message-out-text: #1e3a8a;
+             --message-in: #f4f4f5;
+             --message-in-text: #18181b;
+             --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+             --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.08);
+             --touch-target: 40px;
+         }
+
+         html[data-theme="dark"] {
+             --bg-primary: #18181b;
+             --bg-secondary: #232326;
+             --bg-tertiary: #2e2e33;
+             --bg-hover: #2e2e33;
+             --text-primary: #f4f4f5;
+             --text-secondary: #a1a1aa;
+             --text-muted: #71717a;
+             --border: #2e2e33;
+             --accent: #3b82f6;
+             --accent-hover: #60a5fa;
+             --accent-text: #ffffff;
+             --danger: #f87171;
+             --message-out: #1e3a5f;
+             --message-out-text: #e0f2fe;
+             --message-in: #232326;
+             --message-in-text: #f4f4f5;
+             --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+             --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);
+         }
+
+         /* ============================================================
+        RESET & BASE
+        ============================================================ */
+         *, *::before, *::after {
+             box-sizing: border-box;
+         }
+
+         [hidden] {
+             display: none !important;
+         }
+
+         html, body {
+             height: 100%;
+         }
+
+         body {
+             margin: 0;
+             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+             font-size: 15px;
+             line-height: 1.5;
+             color: var(--text-primary);
+             background: var(--bg-primary);
+             -webkit-font-smoothing: antialiased;
+             -moz-osx-font-smoothing: grayscale;
+             -webkit-tap-highlight-color: transparent;
+             overscroll-behavior: none;
+         }
+
+         code {
+             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+             font-size: 0.92em;
+             padding: 1px 4px;
+             border-radius: 4px;
+             background: var(--bg-tertiary);
+             color: var(--text-primary);
+         }
+
+         button, input, textarea {
+             font-family: inherit;
+             touch-action: manipulation;
+         }
+
+             button:focus-visible,
+             .form-input:focus-visible,
+             .composer-input:focus-visible {
+                 outline: 2px solid var(--accent);
+                 outline-offset: 2px;
+             }
+
+             input.form-input::-ms-reveal,
+             input.form-input::-ms-clear {
+                 display: none;
+             }
+
+         /* ============================================================
+        LOGIN SCREEN
+        ============================================================ */
+         .screen-login {
+             display: flex;
+             align-items: center;
+             justify-content: center;
+             min-height: 100vh;
+             min-height: 100dvh;
+             padding: max(24px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(24px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+             background: var(--bg-secondary);
+         }
+
+         .login-card {
+             position: relative;
+             width: 100%;
+             max-width: 400px;
+             padding: 40px 32px 32px;
+             background: var(--bg-primary);
+             border: 1px solid var(--border);
+             border-radius: 20px;
+             box-shadow: var(--shadow-md);
+         }
+
+             .login-card .theme-toggle {
+                 position: absolute;
+                 top: 12px;
+                 right: 12px;
+             }
+
+         .login-title {
+             margin: 0 0 6px;
+             font-size: 30px;
+             font-weight: 700;
+             letter-spacing: -0.5px;
+             text-align: center;
+         }
+
+         .login-subtitle {
+             margin: 0 0 28px;
+             font-size: 14px;
+             color: var(--text-secondary);
+             text-align: center;
+         }
+
+         .form-group {
+             margin-bottom: 14px;
+         }
+
+         .form-label {
+             display: block;
+             margin-bottom: 6px;
+             font-size: 13px;
+             font-weight: 500;
+             color: var(--text-secondary);
+         }
+
+         .form-input {
+             display: block;
+             width: 100%;
+             min-height: var(--touch-target);
+             padding: 11px 14px;
+             font-family: inherit;
+             font-size: 15px;
+             color: var(--text-primary);
+             background: var(--bg-secondary);
+             border: 1px solid var(--border);
+             border-radius: 10px;
+             outline: none;
+             transition: border-color 0.15s, background 0.15s;
+         }
+
+             .form-input:focus {
+                 border-color: var(--accent);
+                 background: var(--bg-primary);
+             }
+
+             .form-input:disabled {
+                 opacity: 0.6;
+                 cursor: not-allowed;
+             }
+
+         .password-field {
+             position: relative;
+         }
+
+         .form-input-with-toggle {
+             padding-right: 48px;
+         }
+
+         .password-toggle {
+             position: absolute;
+             top: 50%;
+             right: 4px;
+             transform: translateY(-50%);
+             display: inline-flex;
+             align-items: center;
+             justify-content: center;
+             width: var(--touch-target);
+             height: var(--touch-target);
+             padding: 0;
+             color: var(--text-secondary);
+             background: transparent;
+             border: none;
+             border-radius: 8px;
+             cursor: pointer;
+             transition: color 0.15s, background 0.15s;
+         }
+
+             .password-toggle:hover {
+                 color: var(--text-primary);
+                 background: var(--bg-hover);
+             }
+
+             .password-toggle:disabled {
+                 opacity: 0.5;
+                 cursor: not-allowed;
+             }
+
+             .password-toggle svg {
+                 display: none;
+             }
+
+             .password-toggle[aria-pressed="false"] [data-eye="show"] {
+                 display: block;
+             }
+
+             .password-toggle[aria-pressed="true"] [data-eye="hide"] {
+                 display: block;
+             }
+
+         .form-error {
+             min-height: 18px;
+             margin-top: 8px;
+             font-size: 13px;
+             color: var(--danger);
+         }
+
+         .btn {
+             display: block;
+             width: 100%;
+             min-height: var(--touch-target);
+             padding: 12px;
+             font-family: inherit;
+             font-size: 15px;
+             font-weight: 600;
+             color: var(--accent-text);
+             background: var(--accent);
+             border: none;
+             border-radius: 10px;
+             cursor: pointer;
+             transition: background 0.15s, opacity 0.15s;
+         }
+
+             .btn:hover:not(:disabled) {
+                 background: var(--accent-hover);
+             }
+
+             .btn:disabled {
+                 opacity: 0.6;
+                 cursor: not-allowed;
+             }
+
+         .login-hint {
+             margin: 20px 0 0;
+             font-size: 12px;
+             line-height: 1.55;
+             color: var(--text-muted);
+             text-align: center;
+         }
+
+         /* ============================================================
+        MAIN APP SHELL
+        ============================================================ */
+         .screen-app {
+             display: flex;
+             height: 100vh;
+             height: 100dvh;
+             overflow: hidden;
+             background: var(--bg-primary);
+         }
+
+         /* ---------- Sidebar ---------- */
+         .sidebar {
+             display: flex;
+             flex-direction: column;
+             flex-shrink: 0;
+             width: 320px;
+             min-width: 0;
+             min-height: 0;
+             background: var(--bg-primary);
+             border-right: 1px solid var(--border);
+             padding-left: env(safe-area-inset-left, 0px);
+         }
+
+         .sidebar-header {
+             display: flex;
+             align-items: center;
+             justify-content: space-between;
+             gap: 8px;
+             flex-shrink: 0;
+             height: calc(56px + env(safe-area-inset-top, 0px));
+             padding: env(safe-area-inset-top, 0px) 12px 0 16px;
+             border-bottom: 1px solid var(--border);
+         }
+
+         .sidebar-title-wrap {
+             display: flex;
+             flex-direction: column;
+             min-width: 0;
+             flex: 1;
+             gap: 1px;
+         }
+
+         .sidebar-title {
+             margin: 0;
+             font-size: 20px;
+             font-weight: 700;
+             letter-spacing: -0.4px;
+             line-height: 1.15;
+         }
+
+         .sidebar-user {
+             font-size: 12px;
+             line-height: 1.15;
+             color: var(--text-muted);
+             overflow: hidden;
+             text-overflow: ellipsis;
+             white-space: nowrap;
+         }
+
+             .sidebar-user:empty {
+                 display: none;
+             }
+
+         .sidebar-actions {
+             display: flex;
+             align-items: center;
+             gap: 4px;
+         }
+
+         .icon-btn {
+             display: inline-flex;
+             align-items: center;
+             justify-content: center;
+             width: var(--touch-target);
+             height: var(--touch-target);
+             padding: 0;
+             font-size: 16px;
+             color: var(--text-secondary);
+             background: transparent;
+             border: none;
+             border-radius: 8px;
+             cursor: pointer;
+             transition: background 0.15s, color 0.15s;
+         }
+
+             .icon-btn:hover {
+                 background: var(--bg-hover);
+                 color: var(--text-primary);
+             }
+
+         /* ---------- Contacts list ---------- */
+         .contacts-list {
+             display: flex;
+             flex-direction: column;
+             flex: 1;
+             min-height: 0;
+             overflow-y: auto;
+             overscroll-behavior: contain;
+             -webkit-overflow-scrolling: touch;
+             padding-bottom: env(safe-area-inset-bottom, 0px);
+         }
+
+         .contact-item {
+             display: flex;
+             align-items: center;
+             gap: 12px;
+             width: 100%;
+             padding: 10px 16px;
+             text-align: left;
+             color: var(--text-primary);
+             background: transparent;
+             border: none;
+             border-bottom: 1px solid var(--border);
+             cursor: pointer;
+             transition: background 0.15s;
+         }
+
+             .contact-item:hover {
+                 background: var(--bg-hover);
+             }
+
+             .contact-item.active {
+                 background: var(--bg-tertiary);
+             }
+
+         .contact-avatar {
+             display: inline-flex;
+             align-items: center;
+             justify-content: center;
+             flex-shrink: 0;
+             width: 44px;
+             height: 44px;
+             font-size: 17px;
+             font-weight: 600;
+             color: var(--accent-text);
+             background: var(--accent);
+             border-radius: 50%;
+             text-transform: uppercase;
+             user-select: none;
+         }
+
+         .contact-info {
+             display: flex;
+             flex-direction: column;
+             min-width: 0;
+             flex: 1;
+             gap: 2px;
+         }
+
+         .contact-name {
+             font-size: 15px;
+             font-weight: 500;
+             line-height: 1.25;
+             overflow: hidden;
+             text-overflow: ellipsis;
+             white-space: nowrap;
+         }
+
+         /* ---------- Empty state ---------- */
+         .empty-state {
+             display: flex;
+             flex-direction: column;
+             flex: 1;
+             align-items: center;
+             justify-content: center;
+             gap: 8px;
+             padding: 32px 24px;
+             text-align: center;
+             color: var(--text-muted);
+         }
+
+         .empty-state-title {
+             font-size: 16px;
+             font-weight: 600;
+             color: var(--text-secondary);
+         }
+
+         .empty-state-text {
+             max-width: 260px;
+             font-size: 13px;
+             line-height: 1.5;
+         }
+
+         /* ---------- Chat area ---------- */
+         .chat-area {
+             display: flex;
+             flex-direction: column;
+             flex: 1;
+             min-width: 0;
+             min-height: 0;
+             background: var(--bg-secondary);
+             padding-right: env(safe-area-inset-right, 0px);
+         }
+
+         .chat-header {
+             display: flex;
+             align-items: center;
+             gap: 8px;
+             flex-shrink: 0;
+             height: calc(56px + env(safe-area-inset-top, 0px));
+             padding: env(safe-area-inset-top, 0px) 16px 0 8px;
+             background: var(--bg-primary);
+             border-bottom: 1px solid var(--border);
+         }
+
+         .chat-back-btn {
+             display: none;
+             flex-shrink: 0;
+             font-size: 20px;
+         }
+
+         .chat-header-title {
+             margin: 0;
+             font-size: 17px;
+             font-weight: 600;
+             line-height: 1.25;
+             min-width: 0;
+             overflow: hidden;
+             text-overflow: ellipsis;
+             white-space: nowrap;
+         }
+
+         /* ---------- Messages container ---------- */
+         .messages-container {
+             display: flex;
+             flex-direction: column;
+             flex: 1;
+             min-height: 0;
+             overflow-y: auto;
+             overscroll-behavior: contain;
+             -webkit-overflow-scrolling: touch;
+             padding: 16px 12px;
+         }
+
+         .messages-list {
+             display: flex;
+             flex-direction: column;
+             gap: 6px;
+         }
+
+         .messages-empty,
+         .messages-loading {
+             display: flex;
+             flex: 1;
+             align-items: center;
+             justify-content: center;
+             padding: 24px;
+             font-size: 13px;
+             color: var(--text-muted);
+             text-align: center;
+         }
+
+         .message {
+             display: flex;
+             flex-direction: column;
+             gap: 2px;
+             max-width: 78%;
+             padding: 8px 12px 6px;
+             border-radius: 14px;
+             font-size: 14px;
+             line-height: 1.4;
+             box-shadow: var(--shadow-sm);
+             word-wrap: break-word;
+             overflow-wrap: anywhere;
+         }
+
+         .message-in {
+             align-self: flex-start;
+             background: var(--message-in);
+             color: var(--message-in-text);
+             border-bottom-left-radius: 4px;
+         }
+
+         .message-out {
+             align-self: flex-end;
+             background: var(--message-out);
+             color: var(--message-out-text);
+             border-bottom-right-radius: 4px;
+         }
+
+         .message-text {
+             white-space: pre-wrap;
+             word-wrap: break-word;
+             overflow-wrap: anywhere;
+         }
+
+         .message-time {
+             align-self: flex-end;
+             font-size: 11px;
+             line-height: 1;
+             opacity: 0.65;
+         }
+
+         /* ---------- Composer ---------- */
+         .composer {
+             display: flex;
+             align-items: flex-end;
+             gap: 8px;
+             flex-shrink: 0;
+             padding: 10px 12px;
+             padding-bottom: max(10px, env(safe-area-inset-bottom, 0px));
+             background: var(--bg-primary);
+             border-top: 1px solid var(--border);
+         }
+
+         .composer-input {
+             flex: 1;
+             min-width: 0;
+             min-height: 40px;
+             max-height: 120px;
+             padding: 9px 14px;
+             font-family: inherit;
+             font-size: 15px;
+             line-height: 1.4;
+             color: var(--text-primary);
+             background: var(--bg-secondary);
+             border: 1px solid var(--border);
+             border-radius: 20px;
+             outline: none;
+             resize: none;
+             overflow-y: auto;
+             transition: border-color 0.15s, background 0.15s;
+         }
+
+             .composer-input:focus {
+                 border-color: var(--accent);
+                 background: var(--bg-primary);
+             }
+
+             .composer-input:disabled {
+                 opacity: 0.6;
+                 cursor: not-allowed;
+             }
+
+         .composer-send {
+             flex-shrink: 0;
+             display: inline-flex;
+             align-items: center;
+             justify-content: center;
+             width: 40px;
+             height: 40px;
+             padding: 0;
+             font-size: 18px;
+             color: var(--accent-text);
+             background: var(--accent);
+             border: none;
+             border-radius: 50%;
+             cursor: pointer;
+             transition: background 0.15s, opacity 0.15s;
+         }
+
+             .composer-send:hover:not(:disabled) {
+                 background: var(--accent-hover);
+             }
+
+             .composer-send:disabled {
+                 opacity: 0.4;
+                 cursor: not-allowed;
+             }
+
+         .composer-error {
+             flex-shrink: 0;
+             padding: 0 12px 4px;
+             font-size: 12px;
+             color: var(--danger);
+             text-align: center;
+         }
+
+             .composer-error:empty {
+                 display: none;
+             }
+
+         /* ============================================================
+        RESPONSIVE
+        ============================================================ */
+
+         @media (max-width: 900px) {
+             .sidebar {
+                 width: 280px;
+             }
+         }
+
+         @media (max-width: 720px) {
+             :root {
+                 --touch-target: 44px;
+             }
+
+             .sidebar {
+                 width: 100%;
+                 border-right: none;
+                 padding-right: env(safe-area-inset-right, 0px);
+             }
+
+             .screen-app .chat-area {
+                 display: none;
+             }
+
+             .screen-app.has-active-chat .sidebar {
+                 display: none;
+             }
+
+             .screen-app.has-active-chat .chat-area {
+                 display: flex;
+             }
+
+             .chat-back-btn {
+                 display: inline-flex;
+             }
+
+             .form-input {
+                 font-size: 16px;
+                 min-height: 48px;
+                 padding: 13px 14px;
+             }
+
+             .form-input-with-toggle {
+                 padding-right: 52px;
+             }
+
+             .btn {
+                 font-size: 16px;
+                 min-height: 48px;
+                 padding: 14px;
+             }
+
+             .icon-btn {
+                 width: 44px;
+                 height: 44px;
+                 font-size: 18px;
+             }
+
+             .password-toggle {
+                 width: 44px;
+                 height: 44px;
+             }
+
+                 .password-toggle svg {
+                     width: 22px;
+                     height: 22px;
+                 }
+
+             .login-card {
+                 padding: 36px 24px 28px;
+                 border-radius: 18px;
+             }
+
+             .login-title {
+                 font-size: 28px;
+             }
+
+             .sidebar-header {
+                 padding-left: 14px;
+                 padding-right: 8px;
+             }
+
+             .empty-state {
+                 padding: 24px 16px;
+             }
+
+             .contact-item {
+                 padding: 12px 16px;
+             }
+
+             .composer-input {
+                 font-size: 16px;
+                 min-height: 44px;
+             }
+
+             .composer-send {
+                 width: 44px;
+                 height: 44px;
+             }
+
+             .message {
+                 max-width: 85%;
+             }
+
+             .chat-header {
+                 padding-left: 4px;
+             }
+         }
+
+         @media (max-width: 380px) {
+             .login-card {
+                 padding: 28px 18px 22px;
+                 border-radius: 16px;
+             }
+
+             .login-title {
+                 font-size: 26px;
+             }
+
+             .login-subtitle {
+                 margin-bottom: 22px;
+             }
+
+             .login-hint {
+                 font-size: 11px;
+             }
+         }
+
+         @media (max-height: 500px) and (orientation: landscape) {
+             .screen-login {
+                 align-items: flex-start;
+                 padding-top: 16px;
+                 padding-bottom: 16px;
+             }
+
+             .login-card {
+                 padding: 24px 24px 20px;
+             }
+
+             .login-subtitle {
+                 margin-bottom: 16px;
+             }
+         }
+    </style>
+</head>
+<body>
+    <!-- ============================================================
+         LOGIN SCREEN
+         ============================================================ -->
+    <section id="screen-login" class="screen-login">
+        <div class="login-card">
+            <button type="button"
+                    id="theme-toggle-login"
+                    class="icon-btn theme-toggle"
+                    aria-label="Переключить тему"
+                    title="Переключить тему">
+                🌙
+            </button>
+
+            <h1 class="login-title">stogramm</h1>
+            <p class="login-subtitle">Войдите по имени пользователя</p>
+
+            <form id="login-form" novalidate>
+                <div class="form-group">
+                    <label class="form-label" for="login-username">Имя пользователя</label>
+                    <input id="login-username"
+                           class="form-input"
+                           type="text"
+                           name="username"
+                           autocomplete="username"
+                           autocapitalize="none"
+                           autocorrect="off"
+                           spellcheck="false"
+                           placeholder="например, alice"
+                           maxlength="32"
+                           required />
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="login-password">Пароль</label>
+                    <div class="password-field">
+                        <input id="login-password"
+                               class="form-input form-input-with-toggle"
+                               type="password"
+                               name="password"
+                               autocomplete="current-password"
+                               placeholder="••••••••"
+                               required />
+                        <button type="button"
+                                id="password-toggle"
+                                class="password-toggle"
+                                aria-label="Показать пароль"
+                                aria-pressed="false"
+                                title="Показать пароль">
+                            <svg data-eye="show" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                <circle cx="12" cy="12" r="3" />
+                            </svg>
+                            <svg data-eye="hide" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                                <line x1="1" y1="1" x2="23" y2="23" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="login-error" class="form-error" role="alert" aria-live="polite"></div>
+
+                <button type="submit" id="login-submit" class="btn">Войти</button>
+            </form>
+
+            <p class="login-hint">
+                Допустимы только латиница, цифры и символы <code>.</code>, <code>_</code>, <code>-</code>.<br />
+                Новые аккаунты создаются администратором.
+            </p>
+        </div>
+    </section>
+
+    <!-- ============================================================
+         MAIN APP
+         ============================================================ -->
+    <section id="screen-app" class="screen-app" hidden>
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-title-wrap">
+                    <h1 class="sidebar-title">stogramm</h1>
+                    <div class="sidebar-user" id="current-username"></div>
+                </div>
+                <div class="sidebar-actions">
+                    <button type="button"
+                            id="theme-toggle-app"
+                            class="icon-btn"
+                            aria-label="Переключить тему"
+                            title="Переключить тему">
+                        🌙
+                    </button>
+                    <button type="button"
+                            id="logout-btn"
+                            class="icon-btn"
+                            aria-label="Выйти"
+                            title="Выйти">
+                        ⎋
+                    </button>
+                </div>
+            </div>
+
+            <div class="contacts-list" id="contacts-list"></div>
+        </aside>
+
+        <main class="chat-area" id="chat-area">
+            <!-- Пустое состояние: чат не выбран -->
+            <div class="empty-state" id="chat-empty">
+                <div class="empty-state-title">Выберите чат</div>
+                <div class="empty-state-text">
+                    Выберите собеседника в левой колонке — переписка откроется здесь.
+                </div>
+            </div>
+
+            <!-- Шапка чата: показывается при выбранном чате -->
+            <header class="chat-header" id="chat-header" hidden>
+                <button type="button"
+                        id="chat-back-btn"
+                        class="icon-btn chat-back-btn"
+                        aria-label="Назад к списку"
+                        title="Назад к списку">
+                    ←
+                </button>
+                <h2 class="chat-header-title" id="chat-header-title"></h2>
+            </header>
+
+            <!-- Лента сообщений -->
+            <div class="messages-container" id="messages-container" hidden>
+                <div class="messages-list" id="messages-list"></div>
+            </div>
+
+            <!-- Ошибка отправки -->
+            <div class="composer-error" id="composer-error" role="alert" aria-live="polite"></div>
+
+            <!-- Поле ввода и отправка -->
+            <form class="composer" id="composer" hidden>
+                <textarea id="composer-input"
+                          class="composer-input"
+                          name="message"
+                          rows="1"
+                          placeholder="Сообщение…"
+                          maxlength="4000"
+                          autocomplete="off"></textarea>
+                <button type="submit"
+                        id="composer-send"
+                        class="composer-send"
+                        aria-label="Отправить"
+                        title="Отправить"
+                        disabled>
+                    ➤
+                </button>
+            </form>
+        </main>
+    </section>
+
+    <script>
+        'use strict';
+
+        /* ============================================================
+           1. CONFIGURATION
+           ============================================================ */
+
+        /**
+         * ⚠️ ЗАМЕНИТЕ ДВА ЗНАЧЕНИЯ НИЖЕ НА СВОИ ИЗ SUPABASE DASHBOARD:
+         *   Project Settings → API → Project URL       → SUPABASE_URL
+         *   Project Settings → API → anon / Publishable → SUPABASE_ANON_KEY
+         *
+         * Используем ТОЛЬКО anon/publishable ключ. service_role — нельзя.
+         */
+        const CONFIG = Object.freeze({
+            APP_NAME: 'stogramm',
+
+            SUPABASE_URL: 'https://rouxhtastpwqlwlcjege.supabase.co',
+            SUPABASE_ANON_KEY: 'sb_publishable_P2wIHoxM7DJjegTAJg0dfg_G7JirXB9',
+
+            LOGIN_EMAIL_DOMAIN: 'app.local',
+
+            USERNAME_REGEX: /^[a-z0-9._-]+$/,
+            USERNAME_MAX_LENGTH: 32,
+
+            MESSAGE_MAX_LENGTH: 4000,
+            MESSAGES_FETCH_LIMIT: 500,
+
+            STORAGE_KEYS: {
+                THEME: 'stogramm.theme',
+            },
+        });
+
+        /* ============================================================
+           2. API SERVICE (Supabase)
+           ------------------------------------------------------------
+           Изолированный слой работы с Supabase: Auth, Postgres, Realtime.
+           ============================================================ */
+        const ApiService = {
+            client: null,
+            messagesChannel: null,
+
+            init() {
+                if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+                    throw new Error(
+                        'SDK Supabase не загружен. Проверьте подключение к интернету и CDN.'
+                    );
+                }
+
+                const url = CONFIG.SUPABASE_URL;
+                const key = CONFIG.SUPABASE_ANON_KEY;
+
+                if (!url || typeof url !== 'string' || url.indexOf('PASTE_') === 0) {
+                    throw new Error(
+                        'CONFIG.SUPABASE_URL не заполнен. Откройте index.html и вставьте Project URL.'
+                    );
+                }
+
+                if (!key || typeof key !== 'string' || key.indexOf('PASTE_') === 0) {
+                    throw new Error(
+                        'CONFIG.SUPABASE_ANON_KEY не заполнен. Откройте index.html и вставьте anon/publishable key.'
+                    );
+                }
+
+                this.client = window.supabase.createClient(url, key, {
+                    auth: {
+                        persistSession: true,
+                        autoRefreshToken: true,
+                        detectSessionInUrl: true,
+                    },
+                });
+            },
+
+            /* ---------- Auth ---------- */
+
+            async signIn(username, password) {
+                if (!this.client) throw new Error('Клиент Supabase не инициализирован.');
+                const email = username + '@' + CONFIG.LOGIN_EMAIL_DOMAIN;
+                const { data, error } = await this.client.auth.signInWithPassword({
+                    email: email,
+                    password: password,
+                });
+                if (error) throw error;
+                return data;
+            },
+
+            async signOut() {
+                if (!this.client) return;
+                const { error } = await this.client.auth.signOut({ scope: 'local' });
+                if (error) throw error;
+            },
+
+            async getSession() {
+                if (!this.client) return null;
+                const { data, error } = await this.client.auth.getSession();
+                if (error) throw error;
+                return data ? data.session : null;
+            },
+
+            onAuthChange(callback) {
+                if (!this.client) return function () { };
+                const { data } = this.client.auth.onAuthStateChange(function (event, session) {
+                    try {
+                        callback(event, session);
+                    } catch (e) {
+                        console.error('onAuthStateChange callback error:', e);
+                    }
+                });
+                return function () {
+                    if (data && data.subscription) data.subscription.unsubscribe();
+                };
+            },
+
+            /* ---------- Profiles ---------- */
+
+            async fetchContacts() {
+                if (!this.client) throw new Error('Клиент Supabase не инициализирован.');
+                const me = Store.currentUser && Store.currentUser.id;
+                if (!me) return [];
+
+                const { data, error } = await this.client
+                    .from('profiles')
+                    .select('id, username, created_at')
+                    .neq('id', me)
+                    .order('username', { ascending: true });
+
+                if (error) throw error;
+                return data || [];
+            },
+
+            /* ---------- Messages ---------- */
+
+            async fetchMessages(otherUserId) {
+                if (!this.client) throw new Error('Клиент Supabase не инициализирован.');
+                const me = Store.currentUser && Store.currentUser.id;
+                if (!me || !otherUserId) return [];
+
+                const { data, error } = await this.client
+                    .from('messages')
+                    .select('id, sender_id, receiver_id, content, created_at')
+                    .or(
+                        'and(sender_id.eq.' + me + ',receiver_id.eq.' + otherUserId + '),' +
+                        'and(sender_id.eq.' + otherUserId + ',receiver_id.eq.' + me + ')'
+                    )
+                    .order('created_at', { ascending: true })
+                    .limit(CONFIG.MESSAGES_FETCH_LIMIT);
+
+                if (error) throw error;
+                return data || [];
+            },
+
+            async sendMessage(receiverId, content) {
+                if (!this.client) throw new Error('Клиент Supabase не инициализирован.');
+                const me = Store.currentUser && Store.currentUser.id;
+                if (!me) throw new Error('Нет активного пользователя');
+
+                const { data, error } = await this.client
+                    .from('messages')
+                    .insert({
+                        sender_id: me,
+                        receiver_id: receiverId,
+                        content: content,
+                    })
+                    .select('id, sender_id, receiver_id, content, created_at')
+                    .single();
+
+                if (error) throw error;
+                return data;
+            },
+
+            /**
+             * Подписка на новые сообщения (INSERT) в public.messages.
+             * RLS на стороне Supabase Realtime гарантирует: пользователь получит
+             * только те события, где он sender или receiver.
+             * Возвращает функцию отписки.
+             */
+            subscribeToMessages(handler) {
+                if (!this.client) return function () { };
+
+                // Если уже подписаны — сначала отписываемся (защита от дублей).
+                if (this.messagesChannel) {
+                    try { this.client.removeChannel(this.messagesChannel); } catch (_) { }
+                    this.messagesChannel = null;
+                }
+
+                const channel = this.client
+                    .channel('stogramm-messages')
+                    .on(
+                        'postgres_changes',
+                        { event: 'INSERT', schema: 'public', table: 'messages' },
+                        function (payload) {
+                            try {
+                                if (payload && payload.new) handler(payload.new);
+                            } catch (e) {
+                                console.error('realtime handler error:', e);
+                            }
+                        }
+                    )
+                    .subscribe();
+
+                this.messagesChannel = channel;
+
+                return function () {
+                    try {
+                        if (ApiService.messagesChannel === channel) {
+                            ApiService.client.removeChannel(channel);
+                            ApiService.messagesChannel = null;
+                        }
+                    } catch (e) {
+                        console.error('removeChannel error:', e);
+                    }
+                };
+            },
+        };
+
+        /* ============================================================
+           3. STATE (Store)
+           ============================================================ */
+        const Store = {
+            currentUser: null,        // { id, email, username }
+            contacts: [],             // [{ id, username, created_at }]
+            activeChatContact: null,  // { id, username } — выбранный собеседник
+            messages: [],             // [{ id, sender_id, receiver_id, content, created_at }]
+            messagesLoading: false,
+            theme: 'light',
+            loginBusy: false,
+            loggingOut: false,
+            unsubscribeRealtime: null,
+        };
+
+        /* ============================================================
+           4. THEME (кастомизация, сохранение в localStorage)
+           ============================================================ */
+        const Theme = {
+            apply(name, persist) {
+                Store.theme = name === 'dark' ? 'dark' : 'light';
+                document.documentElement.dataset.theme = Store.theme;
+
+                if (persist) {
+                    try {
+                        localStorage.setItem(CONFIG.STORAGE_KEYS.THEME, Store.theme);
+                    } catch (_) { }
+                }
+                UI.syncThemeButtons();
+            },
+
+            toggle() {
+                Theme.apply(Store.theme === 'dark' ? 'light' : 'dark', true);
+            },
+
+            init() {
+                let saved = null;
+                try {
+                    saved = localStorage.getItem(CONFIG.STORAGE_KEYS.THEME);
+                } catch (_) { }
+
+                let initial = 'light';
+                if (saved === 'light' || saved === 'dark') {
+                    initial = saved;
+                } else if (
+                    typeof window.matchMedia === 'function' &&
+                    window.matchMedia('(prefers-color-scheme: dark)').matches
+                ) {
+                    initial = 'dark';
+                }
+                Theme.apply(initial, false);
+            },
+        };
+
+        /* ============================================================
+           5. UI / RENDER
+           ============================================================ */
+        const UI = {
+            els: {},
+
+            cache() {
+                this.els = {
+                    loginScreen: document.getElementById('screen-login'),
+                    appScreen: document.getElementById('screen-app'),
+                    loginForm: document.getElementById('login-form'),
+                    usernameInput: document.getElementById('login-username'),
+                    passwordInput: document.getElementById('login-password'),
+                    loginError: document.getElementById('login-error'),
+                    loginSubmit: document.getElementById('login-submit'),
+                    themeBtnLogin: document.getElementById('theme-toggle-login'),
+                    themeBtnApp: document.getElementById('theme-toggle-app'),
+                    logoutBtn: document.getElementById('logout-btn'),
+                    contactsList: document.getElementById('contacts-list'),
+                    currentUsername: document.getElementById('current-username'),
+
+                    chatArea: document.getElementById('chat-area'),
+                    chatEmpty: document.getElementById('chat-empty'),
+                    chatHeader: document.getElementById('chat-header'),
+                    chatHeaderTitle: document.getElementById('chat-header-title'),
+                    chatBackBtn: document.getElementById('chat-back-btn'),
+                    messagesContainer: document.getElementById('messages-container'),
+                    messagesList: document.getElementById('messages-list'),
+                    composerError: document.getElementById('composer-error'),
+                    composerForm: document.getElementById('composer'),
+                    composerInput: document.getElementById('composer-input'),
+                    composerSend: document.getElementById('composer-send'),
+                };
+            },
+
+            showLogin() {
+                this.els.appScreen.hidden = true;
+                this.els.loginScreen.hidden = false;
+                this.els.passwordInput.value = '';
+                this.setLoginError('');
+                this.setLoginBusy(false);
+                PasswordToggle.reset();
+                this.hideChatView();
+                this.els.contactsList.textContent = '';
+                this.els.currentUsername.textContent = '';
+                this.focusLogin();
+            },
+
+            showApp() {
+                this.els.loginScreen.hidden = true;
+                this.els.appScreen.hidden = false;
+                this.setLoginError('');
+                this.setLoginBusy(false);
+                this.renderCurrentUser();
+                this.updateMobileView();
+            },
+
+            renderCurrentUser() {
+                const u = Store.currentUser && Store.currentUser.username;
+                this.els.currentUsername.textContent = u || '';
+            },
+
+            focusLogin() {
+                if (!this.els.usernameInput) return;
+                if (this.els.loginScreen.hidden) return;
+                if (this.els.usernameInput.value === '') {
+                    this.els.usernameInput.focus();
+                } else {
+                    this.els.passwordInput.focus();
+                }
+            },
+
+            setLoginError(message) {
+                this.els.loginError.textContent = message || '';
+            },
+
+            setLoginBusy(isBusy) {
+                Store.loginBusy = !!isBusy;
+                this.els.usernameInput.disabled = Store.loginBusy;
+                this.els.passwordInput.disabled = Store.loginBusy;
+                this.els.loginSubmit.disabled = Store.loginBusy;
+                this.els.loginSubmit.textContent = Store.loginBusy ? 'Входим…' : 'Войти';
+                PasswordToggle.setDisabled(Store.loginBusy);
+            },
+
+            syncThemeButtons() {
+                const isDark = Store.theme === 'dark';
+                const icon = isDark ? '☀️' : '🌙';
+                const label = isDark ? 'Включить светлую тему' : 'Включить тёмную тему';
+                if (this.els.themeBtnLogin) {
+                    this.els.themeBtnLogin.textContent = icon;
+                    this.els.themeBtnLogin.setAttribute('aria-label', label);
+                    this.els.themeBtnLogin.setAttribute('title', label);
+                }
+                if (this.els.themeBtnApp) {
+                    this.els.themeBtnApp.textContent = icon;
+                    this.els.themeBtnApp.setAttribute('aria-label', label);
+                    this.els.themeBtnApp.setAttribute('title', label);
+                }
+            },
+
+            /* ---------- Contacts ---------- */
+            renderContacts() {
+                const list = this.els.contactsList;
+                list.textContent = '';
+
+                if (!Store.contacts || Store.contacts.length === 0) {
+                    const empty = document.createElement('div');
+                    empty.className = 'empty-state';
+                    const title = document.createElement('div');
+                    title.className = 'empty-state-title';
+                    title.textContent = 'Пока нет собеседников';
+                    const text = document.createElement('div');
+                    text.className = 'empty-state-text';
+                    text.textContent = 'Список пользователей появится здесь, как только появятся другие аккаунты.';
+                    empty.appendChild(title);
+                    empty.appendChild(text);
+                    list.appendChild(empty);
+                    return;
+                }
+
+                for (let i = 0; i < Store.contacts.length; i++) {
+                    const c = Store.contacts[i];
+
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'contact-item';
+                    if (Store.activeChatContact && Store.activeChatContact.id === c.id) {
+                        btn.classList.add('active');
+                    }
+                    btn.setAttribute('data-user-id', c.id);
+
+                    const avatar = document.createElement('div');
+                    avatar.className = 'contact-avatar';
+                    avatar.textContent = (c.username || '?').charAt(0).toUpperCase();
+
+                    const info = document.createElement('div');
+                    info.className = 'contact-info';
+
+                    const name = document.createElement('div');
+                    name.className = 'contact-name';
+                    name.textContent = c.username || '';
+
+                    info.appendChild(name);
+                    btn.appendChild(avatar);
+                    btn.appendChild(info);
+
+                    btn.addEventListener('click', function () {
+                        handleSelectContact(c);
+                    });
+
+                    list.appendChild(btn);
+                }
+            },
+
+            /* ---------- Chat ---------- */
+            showChatView(contact) {
+                this.els.chatEmpty.hidden = true;
+                this.els.chatHeader.hidden = false;
+                this.els.messagesContainer.hidden = false;
+                this.els.composerForm.hidden = false;
+                this.els.chatHeaderTitle.textContent = contact.username || '';
+                this.setComposerError('');
+                this.updateMobileView();
+            },
+
+            hideChatView() {
+                this.els.chatEmpty.hidden = false;
+                this.els.chatHeader.hidden = true;
+                this.els.messagesContainer.hidden = true;
+                this.els.composerForm.hidden = true;
+                this.els.chatHeaderTitle.textContent = '';
+                this.els.messagesList.textContent = '';
+                this.setComposerError('');
+                this.updateMobileView();
+            },
+
+            renderChatHeader(contact) {
+                this.els.chatHeaderTitle.textContent = contact.username || '';
+            },
+
+            /**
+             * Синхронизирует мобильный layout: показывает chat-area вместо сайдбара,
+             * если чат активен.
+             */
+            updateMobileView() {
+                const hasChat = !!Store.activeChatContact;
+                if (hasChat) {
+                    this.els.appScreen.classList.add('has-active-chat');
+                } else {
+                    this.els.appScreen.classList.remove('has-active-chat');
+                }
+            },
+
+            /* ---------- Messages ---------- */
+            renderMessages() {
+                const list = this.els.messagesList;
+                list.textContent = '';
+
+                if (Store.messagesLoading) {
+                    const loading = document.createElement('div');
+                    loading.className = 'messages-loading';
+                    loading.textContent = 'Загрузка сообщений…';
+                    list.appendChild(loading);
+                    return;
+                }
+
+                if (!Store.messages || Store.messages.length === 0) {
+                    const empty = document.createElement('div');
+                    empty.className = 'messages-empty';
+                    empty.textContent = 'Сообщений пока нет. Напишите первым!';
+                    list.appendChild(empty);
+                    return;
+                }
+
+                for (let i = 0; i < Store.messages.length; i++) {
+                    this.appendMessage(Store.messages[i]);
+                }
+                this.scrollToBottom();
+            },
+
+            appendMessage(msg) {
+                if (!msg || !msg.id) return;
+                const list = this.els.messagesList;
+
+                // Убрать «пустое состояние», если оно было
+                const empty = list.querySelector('.messages-empty, .messages-loading');
+                if (empty && empty.parentNode === list) {
+                    list.removeChild(empty);
+                }
+
+                const isOut = Store.currentUser && msg.sender_id === Store.currentUser.id;
+
+                const bubble = document.createElement('div');
+                bubble.className = 'message ' + (isOut ? 'message-out' : 'message-in');
+                bubble.setAttribute('data-message-id', msg.id);
+
+                const text = document.createElement('div');
+                text.className = 'message-text';
+                text.textContent = msg.content || '';
+
+                const time = document.createElement('div');
+                time.className = 'message-time';
+                time.textContent = formatTime(msg.created_at);
+
+                bubble.appendChild(text);
+                bubble.appendChild(time);
+                list.appendChild(bubble);
+            },
+
+            scrollToBottom() {
+                const c = this.els.messagesContainer;
+                if (!c) return;
+                c.scrollTop = c.scrollHeight;
+            },
+
+            isNearBottom() {
+                const c = this.els.messagesContainer;
+                if (!c) return true;
+                return c.scrollHeight - c.scrollTop - c.clientHeight < 80;
+            },
+
+            setComposerError(message) {
+                this.els.composerError.textContent = message || '';
+            },
+
+            updateSendButton() {
+                const value = this.els.composerInput.value.trim();
+                this.els.composerSend.disabled = value.length === 0;
+            },
+
+            resizeComposerInput() {
+                const el = this.els.composerInput;
+                el.style.height = 'auto';
+                el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+            },
+
+            focusComposer() {
+                if (!this.els.composerForm.hidden) {
+                    this.els.composerInput.focus();
+                }
+            },
+        };
+
+        /* ============================================================
+           PASSWORD TOGGLE
+           ============================================================ */
+        const PasswordToggle = {
+            els: {},
+
+            cache() {
+                this.els = {
+                    button: document.getElementById('password-toggle'),
+                    input: document.getElementById('login-password'),
+                };
+            },
+
+            setState(revealed) {
+                if (!this.els.button || !this.els.input) return;
+                this.els.input.type = revealed ? 'text' : 'password';
+                const pressed = String(revealed);
+                const label = revealed ? 'Скрыть пароль' : 'Показать пароль';
+                this.els.button.setAttribute('aria-pressed', pressed);
+                this.els.button.setAttribute('aria-label', label);
+                this.els.button.setAttribute('title', label);
+            },
+
+            toggle() {
+                if (!this.els.input) return;
+                const revealed = this.els.input.type === 'text';
+                this.setState(!revealed);
+            },
+
+            reset() { this.setState(false); },
+
+            setDisabled(disabled) {
+                if (!this.els.button) return;
+                this.els.button.disabled = !!disabled;
+            },
+
+            init() {
+                this.cache();
+                if (this.els.button) {
+                    const self = this;
+                    this.els.button.addEventListener('click', function () { self.toggle(); });
+                }
+            },
+        };
+
+        /* ============================================================
+           6. INIT & EVENTS
+           ============================================================ */
+
+        function normalizeUsername(raw) {
+            const value = String(raw == null ? '' : raw).trim().toLowerCase();
+            if (!value) return { value, error: 'Введите имя пользователя' };
+            if (value.length > CONFIG.USERNAME_MAX_LENGTH) {
+                return { value, error: 'Имя пользователя слишком длинное' };
+            }
+            if (!CONFIG.USERNAME_REGEX.test(value)) {
+                return { value, error: 'Допустимы только латиница, цифры и символы . _ -' };
+            }
+            return { value, error: null };
+        }
+
+        function extractUsername(email) {
+            if (!email) return '';
+            const at = email.indexOf('@');
+            return at > 0 ? email.slice(0, at) : email;
+        }
+
+        function formatTime(iso) {
+            if (!iso) return '';
+            try {
+                const d = new Date(iso);
+                if (isNaN(d.getTime())) return '';
+                const hh = String(d.getHours()).padStart(2, '0');
+                const mm = String(d.getMinutes()).padStart(2, '0');
+                return hh + ':' + mm;
+            } catch (_) {
+                return '';
+            }
+        }
+
+        function mapAuthError(error) {
+            const msg = String((error && error.message) || '').toLowerCase();
+            if (msg.indexOf('invalid login credentials') !== -1) {
+                return 'Неверное имя пользователя или пароль';
+            }
+            if (msg.indexOf('email not confirmed') !== -1) {
+                return 'Аккаунт не подтверждён. Обратитесь к администратору';
+            }
+            if (msg.indexOf('failed to fetch') !== -1 ||
+                msg.indexOf('networkerror') !== -1 ||
+                msg.indexOf('network error') !== -1) {
+                return 'Нет связи с сервером. Проверьте подключение';
+            }
+            if (msg.indexOf('rate limit') !== -1 ||
+                msg.indexOf('too many') !== -1 ||
+                msg.indexOf('over_request_rate_limit') !== -1) {
+                return 'Слишком много попыток. Попробуйте позже';
+            }
+            if (msg.indexOf('supabase_url') !== -1 ||
+                msg.indexOf('supabase_anon_key') !== -1 ||
+                msg.indexOf('не инициализирован') !== -1 ||
+                msg.indexOf('sdk supabase') !== -1) {
+                return 'Сервер не настроен. Проверьте CONFIG в index.html';
+            }
+            return 'Не удалось войти. Попробуйте ещё раз';
+        }
+
+        function mapDataError(error) {
+            const msg = String((error && error.message) || '').toLowerCase();
+            if (msg.indexOf('failed to fetch') !== -1 ||
+                msg.indexOf('networkerror') !== -1 ||
+                msg.indexOf('network error') !== -1) {
+                return 'Нет связи с сервером';
+            }
+            if (msg.indexOf('row-level security') !== -1 ||
+                msg.indexOf('violates row-level') !== -1) {
+                return 'Недостаточно прав для выполнения операции';
+            }
+            if (msg.indexOf('permission denied') !== -1) {
+                return 'Недостаточно прав';
+            }
+            return 'Ошибка. Попробуйте ещё раз';
+        }
+
+        /* ---------- Session lifecycle ---------- */
+
+        function setCurrentUserFromSession(user) {
+            if (!user) {
+                Store.currentUser = null;
+                return;
+            }
+            Store.currentUser = {
+                id: user.id,
+                email: user.email,
+                username: extractUsername(user.email),
+            };
+        }
+
+        async function onEnterApp() {
+            UI.showApp();
+            await loadContacts();
+            subscribeRealtime();
+        }
+
+        async function loadContacts() {
+            try {
+                Store.contacts = await ApiService.fetchContacts();
+                UI.renderContacts();
+            } catch (error) {
+                console.error('fetchContacts failed:', error);
+                Store.contacts = [];
+                UI.renderContacts();
+            }
+        }
+
+        function subscribeRealtime() {
+            if (Store.unsubscribeRealtime) return;
+            Store.unsubscribeRealtime = ApiService.subscribeToMessages(handleRealtimeMessage);
+        }
+
+        function unsubscribeRealtime() {
+            if (Store.unsubscribeRealtime) {
+                try { Store.unsubscribeRealtime(); } catch (_) { }
+                Store.unsubscribeRealtime = null;
+            }
+        }
+
+        /* ---------- Contacts & chat ---------- */
+
+        async function handleSelectContact(contact) {
+            if (!contact || !contact.id) return;
+            if (Store.activeChatContact && Store.activeChatContact.id === contact.id) {
+                UI.focusComposer();
+                return;
+            }
+
+            Store.activeChatContact = { id: contact.id, username: contact.username };
+            Store.messages = [];
+            Store.messagesLoading = true;
+
+            UI.showChatView(Store.activeChatContact);
+            UI.renderChatHeader(Store.activeChatContact);
+            UI.renderContacts();
+            UI.renderMessages();
+
+            try {
+                const history = await ApiService.fetchMessages(contact.id);
+                // Защита от гонки: если пользователь уже переключился на другой чат
+                if (!Store.activeChatContact || Store.activeChatContact.id !== contact.id) {
+                    return;
+                }
+                Store.messages = history || [];
+                Store.messagesLoading = false;
+                UI.renderMessages();
+            } catch (error) {
+                console.error('fetchMessages failed:', error);
+                if (!Store.activeChatContact || Store.activeChatContact.id !== contact.id) {
+                    return;
+                }
+                Store.messagesLoading = false;
+                Store.messages = [];
+                UI.renderMessages();
+                UI.setComposerError(mapDataError(error));
+            }
+
+            UI.focusComposer();
+        }
+
+        function handleBackToList() {
+            Store.activeChatContact = null;
+            Store.messages = [];
+            Store.messagesLoading = false;
+            UI.hideChatView();
+            UI.renderContacts();
+        }
+
+        /* ---------- Realtime ---------- */
+
+        function handleRealtimeMessage(msg) {
+            if (!msg || !msg.id) return;
+            if (!Store.currentUser) return;
+
+            // Дедупликация: если сообщение уже есть в Store.messages — пропускаем
+            for (let i = 0; i < Store.messages.length; i++) {
+                if (Store.messages[i].id === msg.id) return;
+            }
+
+            // Относится ли к активному чату?
+            if (Store.activeChatContact) {
+                const activeId = Store.activeChatContact.id;
+                const me = Store.currentUser.id;
+                const fromActive = msg.sender_id === activeId && msg.receiver_id === me;
+                const toActive = msg.sender_id === me && msg.receiver_id === activeId;
+                if (!fromActive && !toActive) return;
+
+                const wasNearBottom = UI.isNearBottom();
+
+                Store.messages.push(msg);
+                UI.appendMessage(msg);
+                if (wasNearBottom) UI.scrollToBottom();
+            }
+        }
+
+        /* ---------- Send message ---------- */
+
+        async function handleComposerSubmit(event) {
+            event.preventDefault();
+
+            if (!Store.activeChatContact) return;
+            if (!Store.currentUser) return;
+
+            const input = UI.els.composerInput;
+            const raw = input.value;
+            const content = raw.trim();
+
+            if (!content) return;
+            if (content.length > CONFIG.MESSAGE_MAX_LENGTH) {
+                UI.setComposerError('Сообщение слишком длинное (максимум ' + CONFIG.MESSAGE_MAX_LENGTH + ' символов)');
+                return;
+            }
+
+            UI.setComposerError('');
+
+            // Оптимистично очищаем поле и блокируем кнопку на время запроса
+            input.value = '';
+            UI.resizeComposerInput();
+            UI.updateSendButton();
+            UI.els.composerSend.disabled = true;
+
+            const receiverId = Store.activeChatContact.id;
+
+            try {
+                const saved = await ApiService.sendMessage(receiverId, content);
+
+                // Могло прийти по Realtime раньше — проверяем дубль
+                let exists = false;
+                for (let i = 0; i < Store.messages.length; i++) {
+                    if (Store.messages[i].id === saved.id) { exists = true; break; }
+                }
+                if (!exists) {
+                    // Если пользователь не переключился на другой чат
+                    if (Store.activeChatContact && Store.activeChatContact.id === receiverId) {
+                        Store.messages.push(saved);
+                        UI.appendMessage(saved);
+                        UI.scrollToBottom();
+                    }
+                }
+            } catch (error) {
+                console.error('sendMessage failed:', error);
+                // Восстановить текст в поле, чтобы не потерять
+                input.value = content;
+                UI.resizeComposerInput();
+                UI.updateSendButton();
+                UI.setComposerError(mapDataError(error));
+            } finally {
+                UI.updateSendButton();
+            }
+        }
+
+        function handleComposerInput() {
+            UI.resizeComposerInput();
+            UI.updateSendButton();
+            UI.setComposerError('');
+        }
+
+        function handleComposerKeydown(event) {
+            // Enter без Shift — отправить; Shift+Enter — перенос строки
+            if (event.key === 'Enter' && !event.shiftKey) {
+                // На мобильных (iOS/Android) лучше не перехватывать: пусть будет перенос.
+                // Но для простоты на всех платформах — отправка.
+                event.preventDefault();
+                UI.els.composerForm.requestSubmit();
+            }
+        }
+
+        /* ---------- Login / Logout ---------- */
+
+        async function handleLoginSubmit(event) {
+            event.preventDefault();
+            if (Store.loginBusy) return;
+
+            UI.setLoginError('');
+            const parsed = normalizeUsername(UI.els.usernameInput.value);
+            if (parsed.error) {
+                UI.setLoginError(parsed.error);
+                UI.els.usernameInput.focus();
+                return;
+            }
+            const username = parsed.value;
+            const password = UI.els.passwordInput.value;
+            if (!password) {
+                UI.setLoginError('Введите пароль');
+                UI.els.passwordInput.focus();
+                return;
+            }
+            UI.els.usernameInput.value = username;
+
+            if (!ApiService.client) {
+                UI.setLoginError('Сервер не настроен. Проверьте CONFIG в index.html');
+                return;
+            }
+
+            UI.setLoginBusy(true);
+
+            try {
+                const data = await ApiService.signIn(username, password);
+                const user = data && data.user;
+                if (!user) throw new Error('Пустой ответ от сервера');
+                setCurrentUserFromSession(user);
+                await onEnterApp();
+            } catch (error) {
+                console.error('signIn failed:', error);
+                UI.setLoginError(mapAuthError(error));
+                if (UI.els.passwordInput && !UI.els.passwordInput.disabled) {
+                    UI.els.passwordInput.focus();
+                }
+            } finally {
+                UI.setLoginBusy(false);
+            }
+        }
+
+        async function handleLogout() {
+            if (Store.loggingOut) return;
+            Store.loggingOut = true;
+
+            try {
+                unsubscribeRealtime();
+                await ApiService.signOut();
+            } catch (error) {
+                console.error('signOut failed:', error);
+            } finally {
+                Store.currentUser = null;
+                Store.contacts = [];
+                Store.activeChatContact = null;
+                Store.messages = [];
+                Store.messagesLoading = false;
+                UI.showLogin();
+                Store.loggingOut = false;
+            }
+        }
+
+        /* ---------- Session restore ---------- */
+
+        async function restoreSession() {
+            if (!ApiService.client) {
+                UI.showLogin();
+                return;
+            }
+            try {
+                const session = await ApiService.getSession();
+                if (session && session.user) {
+                    setCurrentUserFromSession(session.user);
+                    await onEnterApp();
+                } else {
+                    UI.showLogin();
+                }
+            } catch (error) {
+                console.error('restoreSession failed:', error);
+                UI.showLogin();
+            }
+        }
+
+        /* ---------- Auth state change ---------- */
+
+        function handleAuthStateChange(event, session) {
+            if (event === 'SIGNED_OUT') {
+                if (Store.loggingOut) return;
+                unsubscribeRealtime();
+                Store.currentUser = null;
+                Store.contacts = [];
+                Store.activeChatContact = null;
+                Store.messages = [];
+                Store.messagesLoading = false;
+                UI.showLogin();
+                UI.setLoginError('Сессия завершена. Войдите снова.');
+                return;
+            }
+            if (event === 'TOKEN_REFRESHED') return;
+            if (event === 'SIGNED_IN') return;
+        }
+
+        /* ---------- Bind events ---------- */
+
+        function bindEvents() {
+            UI.els.loginForm.addEventListener('submit', handleLoginSubmit);
+
+            UI.els.themeBtnLogin.addEventListener('click', function () { Theme.toggle(); });
+            UI.els.themeBtnApp.addEventListener('click', function () { Theme.toggle(); });
+
+            UI.els.logoutBtn.addEventListener('click', handleLogout);
+
+            UI.els.usernameInput.addEventListener('input', function () { UI.setLoginError(''); });
+            UI.els.passwordInput.addEventListener('input', function () { UI.setLoginError(''); });
+
+            UI.els.chatBackBtn.addEventListener('click', handleBackToList);
+
+            UI.els.composerForm.addEventListener('submit', handleComposerSubmit);
+            UI.els.composerInput.addEventListener('input', handleComposerInput);
+            UI.els.composerInput.addEventListener('keydown', handleComposerKeydown);
+        }
+
+        async function init() {
+            UI.cache();
+            Theme.init();
+            PasswordToggle.init();
+            bindEvents();
+
+            try {
+                ApiService.init();
+            } catch (error) {
+                console.error('ApiService.init failed:', error);
+                UI.setLoginError(error.message || 'Ошибка инициализации подключения');
+            }
+
+            if (ApiService.client) {
+                ApiService.onAuthChange(handleAuthStateChange);
+                await restoreSession();
+            }
+
+            UI.focusLogin();
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
+    </script>
+</body>
+</html>
